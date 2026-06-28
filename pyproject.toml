@@ -51,6 +51,9 @@ dev = [
     "types-cffi==2.1.0.20261122",
 ]
 
+[tool.setuptools.packages.find]
+include = ["wolfcrypt", "wolfcrypt._ffi"]
+
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
 exclude = [
