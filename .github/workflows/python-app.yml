@@ -40,7 +40,9 @@ jobs:
       run: uv sync --dev
     - name: Perform static checks
       if: runner.os == 'Linux'
-      run: uv run ruff check
+      run: |
+        uv run ruff check
+        uv run ty check
     - name: Check the wheel contents
       shell: bash
       run: |
