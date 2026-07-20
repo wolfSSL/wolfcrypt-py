@@ -829,7 +829,7 @@ def make_cdef(features):
         extern int ML_DSA_PRIVATE_KEY_ENABLED;
 
         typedef unsigned char byte;
-        typedef unsigned int word32;
+        typedef uint32_t word32;
 
         typedef struct { ...; } WC_RNG;
         typedef struct { ...; } OS_Seed;
