@@ -1493,7 +1493,7 @@ if _lib.ECC_ENABLED:
 
         if _lib.ECC_KEY_EXPORT_ENABLED and _lib.ASN_ENABLED:
             @override
-            def encode_key(self, with_curve: bool = True) -> bytes:
+            def encode_key(self) -> bytes:  # ty: ignore[invalid-method-override]
                 """
                 Encodes the ECC private key in an ASN sequence.
 

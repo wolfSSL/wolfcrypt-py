@@ -23,7 +23,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 from typing_extensions import override
 
 from wolfcrypt._ffi import ffi as _ffi
@@ -465,7 +465,7 @@ if _lib.HMAC_ENABLED:
         digest_size = None
         _native_type = "Hmac *"
         _native_size = _ffi.sizeof("Hmac")
-        _type: int
+        _type: ClassVar[int]
         _delete = staticmethod(_lib.wc_HmacFree)
         if _lib.HMAC_COPY_ENABLED:
             _copy = staticmethod(_lib.wc_HmacCopy)
@@ -479,6 +479,8 @@ if _lib.HMAC_ENABLED:
                 self._delete(self._native_object)
 
         def __init__(self, key: BytesOrStr, string: BytesOrStr | None = None, device_id: int = _lib.INVALID_DEVID) -> None:  # pylint: disable=W0231
+            if not hasattr(type(self), "_type"):
+                raise TypeError(f"Can't instantiate {type(self).__name__} without _type")
             key = t2b(key)
 
             self._native_object = _ffi.new(self._native_type)
