@@ -30,7 +30,7 @@ import pytest
 from wolfcrypt._ffi import lib as _lib
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
 
 class LibPatch:
@@ -53,7 +53,7 @@ class LibPatch:
             setattr(_lib, name, value)
 
     @contextlib.contextmanager
-    def context(self) -> Iterator[LibPatch]:
+    def context(self) -> Generator[LibPatch]:
         patch = LibPatch()
         try:
             yield patch
@@ -62,7 +62,7 @@ class LibPatch:
 
 
 @pytest.fixture
-def lib_patch() -> Iterator[LibPatch]:
+def lib_patch() -> Generator[LibPatch]:
     patch = LibPatch()
     yield patch
     patch.undo()

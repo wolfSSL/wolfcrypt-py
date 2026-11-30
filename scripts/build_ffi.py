@@ -398,10 +398,10 @@ def msvc_preprocessor():
     from distutils.ccompiler import new_compiler
 
     compiler = new_compiler()
-    compiler.initialize()
+    compiler.initialize()  # ty: ignore[missing-attribute]
     # Older setuptools keep the include dirs on the instance, newer on the class.
     vc_include_dirs = compiler.include_dirs or getattr(type(compiler), "include_dirs", ())
-    return (compiler.cc, "/nologo", "/EP"), tuple(vc_include_dirs)
+    return (compiler.cc, "/nologo", "/EP"), tuple(vc_include_dirs)  # ty: ignore[missing-attribute]
 
 
 def preprocess(path, include_dirs):

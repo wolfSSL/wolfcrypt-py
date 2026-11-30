@@ -96,6 +96,7 @@ def bf():
     if not os.path.exists(BUILD_FFI):
         pytest.skip("scripts/build_ffi.py not available")
     spec = importlib.util.spec_from_file_location("wolfcrypt_build_ffi", BUILD_FFI)
+    assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

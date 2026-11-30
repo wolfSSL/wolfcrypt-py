@@ -73,6 +73,7 @@ def test_pbkdf2_defined_only_when_enabled(lib_patch):
     # Load a fresh copy of the module as if wc_PBKDF2 were not compiled in.
     lib_patch.setattr("PBKDF2_ENABLED", 0)
     spec = importlib.util.find_spec("wolfcrypt.pwdbased")
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert not hasattr(module, "PBKDF2")

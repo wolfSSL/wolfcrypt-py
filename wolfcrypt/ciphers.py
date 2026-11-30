@@ -139,8 +139,7 @@ class _Cipher(ABC):
         self.mode = mode
 
         key = t2b(key)
-        if IV is not None:
-            IV = t2b(IV)
+        IV = t2b(IV)
 
         if self.key_size:
             if self.key_size != len(key):
@@ -151,7 +150,7 @@ class _Cipher(ABC):
         elif not key:  # pragma: no cover
             raise ValueError("key must not be 0 in length")
 
-        if IV is not None and len(IV) != self.block_size:
+        if len(IV) != self.block_size:
             raise ValueError(f"IV must be {self.block_size} in length, not {len(IV)}")
 
         self._native_object = _ffi.new(self._native_type)
@@ -419,7 +418,7 @@ if _lib.AES_SIV_ENABLED:
             if isinstance(associated_data, (str, bytes, bytearray, memoryview)):
                 # A single block is provided.
                 # Make sure we have bytes.
-                associated_data_bytes = t2b(associated_data)
+                associated_data_bytes = t2b(associated_data)  # ty: ignore[invalid-argument-type]
                 result = _ffi.new("AesSivAssoc[1]")
                 result[0].assoc = _ffi.from_buffer(associated_data_bytes)
                 result[0].assocSz = len(associated_data_bytes)
@@ -1221,7 +1220,7 @@ if _lib.ECC_ENABLED:
 
         def _check_key(self) -> None:
             ret = _lib.wc_ecc_check_key(self.native_object)
-            if ret == 0 and self.native_object.type == _lib.ECC_PRIVATEKEY:
+            if ret == 0 and self.native_object.type == _lib.ECC_PRIVATEKEY:  # ty: ignore[missing-attribute]
                 ret = self._check_pair()
             if ret != 0:
                 raise self._fail(WolfCryptApiError("Key check error", ret))
@@ -1464,12 +1463,12 @@ if _lib.ECC_ENABLED:
                 if self.max_signature_size <= 0:  # pragma: no cover
                     raise self._fail(WolfCryptError(f"Key decode error ({self.max_signature_size})"))
                 # The public key is optional in an ECPrivateKey.
-                if self.native_object.type == _lib.ECC_PRIVATEKEY:
+                if self.native_object.type == _lib.ECC_PRIVATEKEY:  # ty: ignore[missing-attribute]
                     self._check_key()
 
         if _lib.ECC_KEY_IMPORT_ENABLED:
             @override
-            def decode_key_raw(self, qx: BytesOrStr, qy: BytesOrStr, d: BytesOrStr, curve_id: int = ECC_SECP256R1) -> None:  # ty: ignore[invalid-method-override]
+            def decode_key_raw(self, qx: BytesOrStr, qy: BytesOrStr, d: BytesOrStr, curve_id: int = ECC_SECP256R1) -> None:  # ty: ignore[incompatible-method-override]
                 """
                 Decodes an ECC private key from its raw elements: public (Qx,Qy)
                 and private(d)
@@ -1493,7 +1492,7 @@ if _lib.ECC_ENABLED:
 
         if _lib.ECC_KEY_EXPORT_ENABLED and _lib.ASN_ENABLED:
             @override
-            def encode_key(self) -> bytes:  # ty: ignore[invalid-method-override]
+            def encode_key(self) -> bytes:  # ty: ignore[incompatible-method-override]
                 """
                 Encodes the ECC private key in an ASN sequence.
 
@@ -1512,7 +1511,7 @@ if _lib.ECC_ENABLED:
 
         if _lib.ECC_KEY_EXPORT_ENABLED:
             @override
-            def encode_key_raw(self) -> tuple[bytes, bytes, bytes]:  # ty: ignore[invalid-method-override]
+            def encode_key_raw(self) -> tuple[bytes, bytes, bytes]:  # ty: ignore[incompatible-method-override]
                 """
                 Encodes the ECC private key in its three raw elements
 
@@ -1732,7 +1731,7 @@ if _lib.ED25519_ENABLED:
             if key and not pub:
                 self.decode_key(key)
             if key and pub:
-                self.decode_key(key, pub)
+                self.decode_key(key, pub)  # ty: ignore[too-many-positional-arguments]
 
         if _lib.ED25519_MAKE_KEY_ENABLED:
             @classmethod
@@ -1798,7 +1797,7 @@ if _lib.ED25519_ENABLED:
 
         if _lib.ED25519_KEY_EXPORT_ENABLED:
             @override
-            def encode_key(self) -> tuple[bytes, bytes]:  # ty: ignore[invalid-method-override]
+            def encode_key(self) -> tuple[bytes, bytes]:  # ty: ignore[incompatible-method-override]
                 """
                 Encodes the ED25519 private key.
 
@@ -1952,7 +1951,7 @@ if _lib.ED448_ENABLED:
             if key and not pub:
                 self.decode_key(key)
             if key and pub:
-                self.decode_key(key, pub)
+                self.decode_key(key, pub)  # ty: ignore[too-many-positional-arguments]
 
         @classmethod
         def make_key(cls, size: int, rng: Random | None = None) -> Ed448Private:
@@ -2014,7 +2013,7 @@ if _lib.ED448_ENABLED:
 
         if _lib.ED448_KEY_EXPORT_ENABLED:
             @override
-            def encode_key(self) -> tuple[bytes, bytes]:  # ty: ignore[invalid-method-override]
+            def encode_key(self) -> tuple[bytes, bytes]:  # ty: ignore[incompatible-method-override]
                 """
                 Encodes the ED448 private key.
 

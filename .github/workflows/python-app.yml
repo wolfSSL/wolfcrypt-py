@@ -42,7 +42,7 @@ jobs:
       if: runner.os == 'Linux'
       run: |
         uv run ruff check
-        uv run ty check
+        uv run ty check --error-on-warning
     - name: Check the wheel contents
       shell: bash
       run: |

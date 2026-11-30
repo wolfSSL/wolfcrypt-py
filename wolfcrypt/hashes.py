@@ -498,7 +498,7 @@ if _lib.HMAC_ENABLED:
 
         @override
         @classmethod
-        def new(cls, key: BytesOrStr, string: BytesOrStr | None = None, *, device_id: int = _lib.INVALID_DEVID) -> _Hash:  # pylint: disable=W0221 # ty: ignore[invalid-method-override]
+        def new(cls, key: BytesOrStr, string: BytesOrStr | None = None, *, device_id: int = _lib.INVALID_DEVID) -> _Hash:  # pylint: disable=W0221 # ty: ignore[incompatible-method-override]
             """
             Creates a new hashing object and returns it. **key** is
             a required parameter containing a string giving the key
