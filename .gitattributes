@@ -1,0 +1,2 @@
+# Test vectors are compared byte for byte, so keep them as committed.
+tests/certs/** -text

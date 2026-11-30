@@ -18,9 +18,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, ubuntu-24.04-arm ]
+        os: [ ubuntu-latest, ubuntu-24.04-arm, windows-latest ]
 
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
 
     steps:
     - uses: actions/checkout@v7
@@ -38,11 +39,24 @@ jobs:
     - name: Install the project
       run: uv sync --dev
     - name: Perform static checks
+      if: runner.os == 'Linux'
       run: uv run ruff check
+    - name: Check the wheel contents and build features
+      shell: bash
+      run: |
+        uv run --no-sync python - dist/*.whl <<'EOF'
+        import sys, zipfile
+        names = zipfile.ZipFile(sys.argv[1]).namelist()
+        for want in ("wolfcrypt/py.typed", "wolfcrypt/_ffi/lib.pyi"):
+            assert want in names, want
+        assert any(n.startswith("wolfcrypt/_ffi.") and n.endswith((".pyd", ".so")) for n in names), names
+        EOF
+        uv run --no-sync python -c "from wolfcrypt._ffi import lib; assert all((lib.RSA_ENABLED, lib.ECC_ENABLED, lib.ED25519_ENABLED, lib.ML_KEM_ENABLED, lib.ML_DSA_ENABLED, lib.RNG_ENABLED))"
     - name: Run tests using the locally built wheel
+      shell: bash
       run: |
         uv pip install --reinstall dist/*.whl
-        uv run --no-sync pytest tests
+        uv run --no-sync pytest tests -ra
 
   build-no-pqc:
     # Regression coverage for issue #2659: a wolfSSL build without ML-KEM
@@ -230,29 +244,3 @@ jobs:
         uv pip install -e .
     - name: Run tests
       run: uv run --no-sync pytest tests
-
-  build-windows:
-
-    runs-on: windows-latest
-
-    steps:
-    - uses: actions/checkout@v7
-    - name: Set up Python 3.10
-      uses: actions/setup-python@v6
-      with:
-        python-version: "3.10"
-    - name: Install uv
-      uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-      with:
-        # Install a specific version of uv.
-        version: "0.11.26"
-    - name: Build the wheel
-      run: uv build --wheel
-    - name: Install the project
-      run: uv sync --dev
-    - name: Perform static checks
-      run: uv run ruff check
-    - name: Run tests using the locally built wheel
-      run: |
-        uv pip install --reinstall dist/*.whl
-        uv run --no-sync pytest tests

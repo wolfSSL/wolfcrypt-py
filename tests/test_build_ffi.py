@@ -150,7 +150,7 @@ def test_flags_declared_and_defined(bf):
 @pytest.mark.parametrize("config", ["non_fips", "fips_ready", "bundled"])
 def test_reference_configs_enable_all_subcapabilities(bf, config):
     if config == "bundled":
-        include_dirs = [os.path.join(ROOT, "lib", "wolfssl", bf.get_platform(), bf.version, "include")]
+        include_dirs = bf.wolfssl_inc_dirs()
         if not os.path.exists(os.path.join(include_dirs[0], "wolfssl", "options.h")):
             pytest.skip(f"{include_dirs[0]} not available")
         features = bf.detect_features(bf.feature_macros(include_dirs), bf.default_features(),
@@ -159,6 +159,9 @@ def test_reference_configs_enable_all_subcapabilities(bf, config):
         path = os.path.join(ROOT, "windows", config, "user_settings.h")
         if sys.platform != "win32":
             pytest.skip(f"{path} is only for Windows")
+        if config == "fips_ready" and not os.path.exists(
+                os.path.join(wolfssl_headers(bf) or "", "wolfssl", "wolfcrypt", "fips.h")):
+            pytest.skip("wolfSSL FIPS headers not available")
         with open(path) as f:
             features = detect(bf, *f.read().splitlines(), fips=config == "fips_ready")
     for sub, parent in SUBCAPABILITIES.items():
