@@ -400,7 +400,7 @@ def msvc_preprocessor():
     compiler = new_compiler()
     compiler.initialize()
     # Older setuptools keep the include dirs on the instance, newer on the class.
-    vc_include_dirs = compiler.include_dirs or type(compiler).include_dirs
+    vc_include_dirs = compiler.include_dirs or getattr(type(compiler), "include_dirs", ())
     return (compiler.cc, "/nologo", "/EP"), tuple(vc_include_dirs)
 
 

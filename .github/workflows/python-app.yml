@@ -55,7 +55,7 @@ jobs:
       shell: bash
       run: |
         uv pip install --reinstall dist/*.whl
-        uv run --no-sync python -I -c "import wolfcrypt; print(wolfcrypt.__file__); from wolfcrypt._ffi import lib; assert all((lib.RSA_ENABLED, lib.ECC_ENABLED, lib.ED25519_ENABLED, lib.ML_KEM_ENABLED, lib.ML_DSA_ENABLED, lib.RNG_ENABLED))"
+        uv run --no-sync python -I -c "import wolfcrypt; print(wolfcrypt.__file__); from wolfcrypt._ffi import lib; off = [f for f in ('RSA', 'ECC', 'ED25519', 'ML_KEM', 'ML_DSA', 'RNG') if not getattr(lib, f + '_ENABLED')]; assert not off, f'not enabled: {off}'"
         uv run --no-sync pytest tests -ra
 
   build-no-pqc:
