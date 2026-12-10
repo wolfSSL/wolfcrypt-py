@@ -18,9 +18,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, ubuntu-24.04-arm ]
+        os: [ ubuntu-latest, ubuntu-24.04-arm, windows-latest ]
 
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
 
     steps:
     - uses: actions/checkout@v7
@@ -38,11 +39,24 @@ jobs:
     - name: Install the project
       run: uv sync --dev
     - name: Perform static checks
+      if: runner.os == 'Linux'
       run: uv run ruff check
+    - name: Check the wheel contents
+      shell: bash
+      run: |
+        uv run --no-sync python - dist/*.whl <<'EOF'
+        import sys, zipfile
+        names = zipfile.ZipFile(sys.argv[1]).namelist()
+        for want in ("wolfcrypt/py.typed", "wolfcrypt/_ffi/lib.pyi"):
+            assert want in names, want
+        assert any(n.startswith("wolfcrypt/_ffi.") and n.endswith((".pyd", ".so")) for n in names), names
+        EOF
     - name: Run tests using the locally built wheel
+      shell: bash
       run: |
         uv pip install --reinstall dist/*.whl
-        uv run --no-sync pytest tests
+        uv run --no-sync python -I -c "import wolfcrypt; print(wolfcrypt.__file__); from wolfcrypt._ffi import lib; off = [f for f in ('RSA', 'ECC', 'ED25519', 'ML_KEM', 'ML_DSA', 'RNG') if not getattr(lib, f + '_ENABLED')]; assert not off, f'not enabled: {off}'"
+        uv run --no-sync pytest tests -ra
 
   build-no-pqc:
     # Regression coverage for issue #2659: a wolfSSL build without ML-KEM

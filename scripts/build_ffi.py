@@ -23,6 +23,7 @@ import sys
 import re
 import subprocess
 from contextlib import contextmanager
+from functools import cache
 try:
     from distutils.util import get_platform
 except ImportError:
@@ -113,9 +114,11 @@ def call(cmd):
     print(f"Calling: '{cmd}' from working directory {os.getcwd()}")
 
     old_env = os.environ["PATH"]
-    os.environ["PATH"] = f"{WOLFSSL_SRC_PATH}:{old_env}"
-    subprocess.check_call(cmd, shell=True, env=os.environ)
-    os.environ["PATH"] = old_env
+    os.environ["PATH"] = f"{WOLFSSL_SRC_PATH}{os.pathsep}{old_env}"
+    try:
+        subprocess.check_call(cmd, shell=True, env=os.environ)
+    finally:
+        os.environ["PATH"] = old_env
 
 
 @contextmanager
@@ -343,7 +346,7 @@ def get_features(local_wolfssl, features):
     if fips_file and os.path.exists(fips_file):
         with open(fips_file) as f:
             contents = f.read()
-            if not contents.isspace():
+            if contents.strip():
                 fips = True
 
     include_dirs = wolfssl_inc_dirs(local_wolfssl, fips)
@@ -385,18 +388,28 @@ def probe_source(names):
     return "\n".join(lines) + "\n"
 
 
+@cache
+def msvc_preprocessor():
+    """Return the MSVC preprocessor command and the SDK and CRT include dirs."""
+    try:
+        import setuptools  # noqa: F401  # provides distutils on Python >= 3.12
+    except ImportError:
+        pass
+    from distutils.ccompiler import new_compiler
+
+    compiler = new_compiler()
+    compiler.initialize()
+    # Older setuptools keep the include dirs on the instance, newer on the class.
+    vc_include_dirs = compiler.include_dirs or getattr(type(compiler), "include_dirs", ())
+    return (compiler.cc, "/nologo", "/EP"), tuple(vc_include_dirs)
+
+
 def preprocess(path, include_dirs):
     """Run the C preprocessor of the extension build and return its output."""
     if sys.platform == "win32":
-        try:
-            import setuptools  # noqa: F401  # provides distutils on Python >= 3.12
-        except ImportError:
-            pass
-        from distutils.ccompiler import new_compiler
-
-        compiler = new_compiler()
-        compiler.initialize()
-        cmd = [compiler.cc, "/nologo", "/EP"] + [f"/I{d}" for d in include_dirs]
+        cc, vc_include_dirs = msvc_preprocessor()
+        # The wolfSSL dirs come first, as in the extension compile.
+        cmd = [*cc] + [f"/I{d}" for d in (*include_dirs, *vc_include_dirs)]
     else:
         import shlex
         import sysconfig
@@ -433,8 +446,10 @@ def feature_macros(include_dirs):
             f.write(probe_source(header_macro_names(include_dirs)))
         output = preprocess(path, include_dirs)
 
-    macros = dict.fromkeys(re.findall(rf'^\s*{PROBE_DEFINED}\s+"(\w+)"', output, re.MULTILINE), "")
-    for name, value in re.findall(rf'^\s*{PROBE_VALUE}\s+"(\w+)"[ \t]*(.*)$', output, re.MULTILINE):
+    # [ \t] rather than \s: MSVC /EP keeps long runs of blank lines, which
+    # make a newline-matching ^\s* quadratic.
+    macros = dict.fromkeys(re.findall(rf'^[ \t]*{PROBE_DEFINED}[ \t]+"(\w+)"', output, re.MULTILINE), "")
+    for name, value in re.findall(rf'^[ \t]*{PROBE_VALUE}[ \t]+"(\w+)"[ \t]*(.*)$', output, re.MULTILINE):
         macros[name] = value.strip()
     return macros
 

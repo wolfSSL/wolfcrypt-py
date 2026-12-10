@@ -32,6 +32,7 @@ import importlib.util
 import os
 import re
 import shlex
+import subprocess
 import sys
 import tempfile
 
@@ -113,6 +114,15 @@ def wolfssl_headers(bf):
     return None
 
 
+def has_fips_headers(bf):
+    """Return whether fips.h has content; non-FIPS source trees ship it empty."""
+    path = os.path.join(wolfssl_headers(bf) or "", "wolfssl", "wolfcrypt", "fips.h")
+    if not os.path.exists(path):
+        return False
+    with open(path) as f:
+        return bool(f.read().strip())
+
+
 def detect(bf, *defines, fips=False):
     """Detect the features of a build configured with defines."""
     headers = wolfssl_headers(bf)
@@ -148,9 +158,10 @@ def test_flags_declared_and_defined(bf):
 
 
 @pytest.mark.parametrize("config", ["non_fips", "fips_ready", "bundled"])
-def test_reference_configs_enable_all_subcapabilities(bf, config):
+def test_reference_configs_enable_all_subcapabilities(bf, monkeypatch, config):
     if config == "bundled":
-        include_dirs = [os.path.join(ROOT, "lib", "wolfssl", bf.get_platform(), bf.version, "include")]
+        monkeypatch.setattr(bf, "WOLFSSL_SRC_PATH", os.path.join(ROOT, "lib", "wolfssl"))
+        include_dirs = bf.wolfssl_inc_dirs()
         if not os.path.exists(os.path.join(include_dirs[0], "wolfssl", "options.h")):
             pytest.skip(f"{include_dirs[0]} not available")
         features = bf.detect_features(bf.feature_macros(include_dirs), bf.default_features(),
@@ -159,6 +170,8 @@ def test_reference_configs_enable_all_subcapabilities(bf, config):
         path = os.path.join(ROOT, "windows", config, "user_settings.h")
         if sys.platform != "win32":
             pytest.skip(f"{path} is only for Windows")
+        if config == "fips_ready" and not has_fips_headers(bf):
+            pytest.skip("wolfSSL FIPS headers not available")
         with open(path) as f:
             features = detect(bf, *f.read().splitlines(), fips=config == "fips_ready")
     for sub, parent in SUBCAPABILITIES.items():
@@ -212,6 +225,33 @@ def test_detection_reads_compile_flags(bf, monkeypatch, var):
     assert detect(bf, "#define HAVE_ECC")["ECC_SIGN"] == 1
     monkeypatch.setenv(var, "-DNO_ECC_SIGN")
     assert detect(bf, "#define HAVE_ECC")["ECC_SIGN"] == 0
+
+
+def test_msvc_probe_searches_wolfssl_dirs_first(bf, monkeypatch):
+    """The probe searches the include dirs in the order of the extension compile."""
+    commands = []
+
+    def fake_run(cmd, **kwargs):
+        commands.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(bf, "msvc_preprocessor", lambda: (("cl.exe", "/nologo", "/EP"), ("sdk", "crt")))
+    monkeypatch.setattr(bf.subprocess, "run", fake_run)
+    bf.preprocess("probe.c", ["wolfssl", "settings"])
+    assert commands == [["cl.exe", "/nologo", "/EP", "/Iwolfssl", "/Isettings", "/Isdk", "/Icrt", "probe.c"]]
+
+
+@pytest.mark.parametrize(("contents", "fips"), [("", False), ("\n", False), ("#define X\n", True)])
+def test_fips_needs_fips_h_contents(bf, monkeypatch, tmp_path, contents, fips):
+    """Non-FIPS wolfSSL source trees hold an empty fips.h."""
+    header = tmp_path / "wolfssl" / "wolfcrypt" / "fips.h"
+    header.parent.mkdir(parents=True)
+    header.write_text(contents)
+    (tmp_path / "include").mkdir()
+    monkeypatch.setattr(bf, "feature_macros", lambda include_dirs: {})
+    monkeypatch.setattr(bf, "detect_features", lambda macros, features, fips, include_dirs: fips)
+    assert bf.get_features(str(tmp_path), {}) is fips
 
 
 def test_detection_reads_macro_values(bf):
