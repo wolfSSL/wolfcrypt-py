@@ -346,7 +346,7 @@ def get_features(local_wolfssl, features):
     if fips_file and os.path.exists(fips_file):
         with open(fips_file) as f:
             contents = f.read()
-            if not contents.isspace():
+            if contents.strip():
                 fips = True
 
     include_dirs = wolfssl_inc_dirs(local_wolfssl, fips)
@@ -390,7 +390,7 @@ def probe_source(names):
 
 @cache
 def msvc_preprocessor():
-    """Return the MSVC preprocessor command, with the SDK and CRT include dirs."""
+    """Return the MSVC preprocessor command and the SDK and CRT include dirs."""
     try:
         import setuptools  # noqa: F401  # provides distutils on Python >= 3.12
     except ImportError:
@@ -401,13 +401,15 @@ def msvc_preprocessor():
     compiler.initialize()
     # Older setuptools keep the include dirs on the instance, newer on the class.
     vc_include_dirs = compiler.include_dirs or type(compiler).include_dirs
-    return [compiler.cc, "/nologo", "/EP"] + [f"/I{d}" for d in vc_include_dirs]
+    return (compiler.cc, "/nologo", "/EP"), tuple(vc_include_dirs)
 
 
 def preprocess(path, include_dirs):
     """Run the C preprocessor of the extension build and return its output."""
     if sys.platform == "win32":
-        cmd = msvc_preprocessor() + [f"/I{d}" for d in include_dirs]
+        cc, vc_include_dirs = msvc_preprocessor()
+        # The wolfSSL dirs come first, as in the extension compile.
+        cmd = [*cc] + [f"/I{d}" for d in (*include_dirs, *vc_include_dirs)]
     else:
         import shlex
         import sysconfig
