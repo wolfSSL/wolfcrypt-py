@@ -41,7 +41,7 @@ jobs:
     - name: Perform static checks
       if: runner.os == 'Linux'
       run: uv run ruff check
-    - name: Check the wheel contents and build features
+    - name: Check the wheel contents
       shell: bash
       run: |
         uv run --no-sync python - dist/*.whl <<'EOF'
@@ -51,11 +51,11 @@ jobs:
             assert want in names, want
         assert any(n.startswith("wolfcrypt/_ffi.") and n.endswith((".pyd", ".so")) for n in names), names
         EOF
-        uv run --no-sync python -c "from wolfcrypt._ffi import lib; assert all((lib.RSA_ENABLED, lib.ECC_ENABLED, lib.ED25519_ENABLED, lib.ML_KEM_ENABLED, lib.ML_DSA_ENABLED, lib.RNG_ENABLED))"
     - name: Run tests using the locally built wheel
       shell: bash
       run: |
         uv pip install --reinstall dist/*.whl
+        uv run --no-sync python -I -c "import wolfcrypt; print(wolfcrypt.__file__); from wolfcrypt._ffi import lib; assert all((lib.RSA_ENABLED, lib.ECC_ENABLED, lib.ED25519_ENABLED, lib.ML_KEM_ENABLED, lib.ML_DSA_ENABLED, lib.RNG_ENABLED))"
         uv run --no-sync pytest tests -ra
 
   build-no-pqc:
