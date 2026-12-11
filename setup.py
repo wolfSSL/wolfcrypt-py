@@ -43,15 +43,7 @@ else:
     raise RuntimeError(f"Unable to find version string in {VERSIONFILE}.")
 
 
-# long_description
-with open("README.rst") as readme_file:
-    long_description = readme_file.read()
-
 setup(
-    name="wolfcrypt",
     version=verstr,
-    long_description=long_description,
-    long_description_content_type='text/x-rst',
-
     cffi_modules=["./scripts/build_ffi.py:ffibuilder"],
 )
