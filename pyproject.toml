@@ -51,6 +51,14 @@ dev = [
     "types-cffi==2.1.0.20261122",
 ]
 
+[tool.setuptools.packages.find]
+include = ["wolfcrypt"]
+
+[tool.setuptools.package-data]
+# wolfssl-fips.dll is copied next to the extension by build_ffi.py on Windows
+# FIPS builds; the _ffi stubs need a pattern as _ffi is not a package.
+wolfcrypt = ["*.dll", "**/*.pyi"]
+
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
 exclude = [
