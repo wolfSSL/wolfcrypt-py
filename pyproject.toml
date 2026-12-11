@@ -45,8 +45,10 @@ dev = [
     "ruff==0.17.4",
     "sphinx",
     "sphinx-rtd-theme",
-    "ty",
-    "types-cffi",
+    # ty rules and their names can change in any release, and its results
+    # depend on the stubs
+    "ty==0.0.115",
+    "types-cffi==2.1.0.20261122",
 ]
 
 [tool.ruff]
@@ -166,3 +168,10 @@ exclude = ["./lib"]
 
 [tool.ty.rules]
 all = "warn"
+# cffi returns untyped values, and methods defined under the wolfSSL feature
+# gates are only conditionally present on the classes.
+possibly-missing-attribute = "ignore"
+unsound-assignment = "ignore"
+unsound-return = "ignore"
+# `if string:` deliberately treats None and empty input alike.
+truthiness-test-of-none-union = "ignore"

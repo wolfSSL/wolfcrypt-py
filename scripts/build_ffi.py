@@ -24,6 +24,7 @@ import re
 import subprocess
 from contextlib import contextmanager
 from functools import cache
+from typing import Any
 try:
     from distutils.util import get_platform
 except ImportError:
@@ -397,7 +398,7 @@ def msvc_preprocessor():
         pass
     from distutils.ccompiler import new_compiler
 
-    compiler = new_compiler()
+    compiler: Any = new_compiler()  # initialize() and cc are MSVC-only
     compiler.initialize()
     # Older setuptools keep the include dirs on the instance, newer on the class.
     vc_include_dirs = compiler.include_dirs or getattr(type(compiler), "include_dirs", ())

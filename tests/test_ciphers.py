@@ -43,6 +43,7 @@ certs_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "certs")
 def load_fresh_ciphers():
     """Load a fresh copy of wolfcrypt.ciphers, e.g. with _lib flags patched."""
     spec = importlib.util.find_spec("wolfcrypt.ciphers")
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -405,25 +406,25 @@ if _lib.RSA_ENABLED:
     def rsa_private_pem(vectors):
         with open(vectors[RsaPrivate].pem, "rb") as f:
             pem = f.read()
-        return RsaPrivate.from_pem(pem)   # ty: ignore[possibly-missing-attribute]
+        return RsaPrivate.from_pem(pem)
 
     @pytest.fixture
     def rsa_public_pem(vectors):
         with open(vectors[RsaPublic].pem, "rb") as f:
             pem = f.read()
-        return RsaPublic.from_pem(pem)   # ty: ignore[possibly-missing-attribute]
+        return RsaPublic.from_pem(pem)
 
     @pytest.fixture
     def rsa_private_pem_rng(vectors, rng):
         with open(vectors[RsaPrivate].pem, "rb") as f:
             pem = f.read()
-        return RsaPrivate.from_pem(pem, rng=rng)   # ty: ignore[possibly-missing-attribute]
+        return RsaPrivate.from_pem(pem, rng=rng)
 
     @pytest.fixture
     def rsa_public_pem_rng(vectors, rng):
         with open(vectors[RsaPublic].pem, "rb") as f:
             pem = f.read()
-        return RsaPublic.from_pem(pem, rng=rng)   # ty: ignore[possibly-missing-attribute]
+        return RsaPublic.from_pem(pem, rng=rng)
 
     @needs_rng
     def test_new_rsa_raises(vectors):
@@ -435,7 +436,7 @@ if _lib.RSA_ENABLED:
 
         if _lib.KEYGEN_ENABLED and _lib.RSA_PRIVATE_ENABLED:
             with pytest.raises(WolfCryptError):           # invalid key size
-                RsaPrivate.make_key(16384)   # ty: ignore[possibly-missing-attribute]
+                RsaPrivate.make_key(16384)
 
     @needs_rng
     @needs_encrypt_decrypt
@@ -689,12 +690,12 @@ if _lib.ECC_ENABLED:
         # Test EccPrivate.encode_key_raw/decode_key_raw
         key = vectors[EccPrivate].raw_key
         raw_priv.decode_key_raw(key[0:32], key[32:64], key[64:96])
-        qx, qy, d = raw_priv.encode_key_raw()
+        qx, qy, d = raw_priv.encode_key_raw()  # ty: ignore[invalid-assignment]
         assert qx[0:32] == vectors[EccPrivate].raw_key[0:32]
         assert qy[0:32] == vectors[EccPrivate].raw_key[32:64]
         assert d[0:32] == vectors[EccPrivate].raw_key[64:96]
         # Verify ECC key is the same as the raw key
-        qx, qy, d = priv.encode_key_raw()
+        qx, qy, d = priv.encode_key_raw()  # ty: ignore[invalid-assignment]
         assert qx[0:32] == vectors[EccPrivate].raw_key[0:32]
         assert qy[0:32] == vectors[EccPrivate].raw_key[32:64]
         assert d[0:32] == vectors[EccPrivate].raw_key[64:96]
@@ -722,7 +723,7 @@ if _lib.ECC_ENABLED:
         priv = EccPrivate(vectors[EccPrivate].key)
         assert priv.encode_key() == vectors[EccPrivate].key
 
-    @pytest.mark.parametrize("curve_id", [ECC_SECP112R1, ECC_SECP128R1, ECC_SECP160R1, ECC_SECP192R1])
+    @pytest.mark.parametrize("curve_id", [ECC_SECP112R1, ECC_SECP128R1, ECC_SECP160R1, ECC_SECP192R1])  # ty: ignore[possibly-unresolved-reference]
     @needs_ecc_import
     @needs_ecc_export
     @needs_asn
@@ -860,7 +861,7 @@ if _lib.ECC_ENABLED:
         key = vectors[EccPrivate].raw_key
         priv = EccPrivate()
         with pytest.raises(WolfCryptApiError):
-            priv.decode_key_raw(key[0:32], key[32:64], bytes(32))
+            priv.decode_key_raw(key[0:32], key[32:64], bytes(32))  # ty: ignore[invalid-argument-type]
         assert priv.size == 0
 
     @needs_ecc_import
@@ -874,12 +875,12 @@ if _lib.ECC_ENABLED:
         priv.decode_key_raw(qx, qy, d)
         if _lib.wc_ecc_make_pub(priv.native_object, _ffi.NULL) == _lib.NOT_COMPILED_IN:
             pytest.skip("wc_ecc_make_pub not compiled in")
-        oqx, oqy, od = EccPrivate.make_key(32).encode_key_raw()
+        oqx, oqy, od = EccPrivate.make_key(32).encode_key_raw()  # ty: ignore[invalid-assignment]
         with pytest.raises(WolfCryptApiError):
-            priv.decode_key_raw(qx, qy, od)
+            priv.decode_key_raw(qx, qy, od)  # ty: ignore[invalid-argument-type]
         with pytest.raises(WolfCryptApiError):
             priv.decode_key_raw(oqx, oqy, d)
-        priv.decode_key_raw(oqx, oqy, od)
+        priv.decode_key_raw(oqx, oqy, od)  # ty: ignore[invalid-argument-type]
         priv.decode_key_raw(qx, qy, d)
 
     @needs_ecc_import
@@ -1516,14 +1517,14 @@ if _lib.CHACHA_ENABLED:
 
 
 if _lib.RSA_ENABLED:
-    @needs_rng
+    @needs_rng  # ty: ignore[possibly-unresolved-reference]
     @pytest.mark.skipif(not (_lib.RSA_ENCRYPT_ENABLED and _lib.RSA_OAEP_ENABLED), reason="RSA OAEP encryption not enabled")
     def test_encrypt_oaep_requires_hash_type(vectors):
         rsa = RsaPublic(vectors[RsaPublic].key)
         with pytest.raises(WolfCryptError, match="Hash type not set"):
             rsa.encrypt_oaep(b"plaintext")
 
-    @needs_rng
+    @needs_rng  # ty: ignore[possibly-unresolved-reference]
     @pytest.mark.skipif(not (_lib.RSA_PRIVATE_ENABLED and _lib.RSA_OAEP_ENABLED), reason="RSA OAEP decryption not enabled")
     def test_decrypt_oaep_requires_hash_type(vectors):
         rsa = RsaPrivate(vectors[RsaPrivate].key)
@@ -1541,7 +1542,7 @@ if _lib.RSA_ENABLED:
         for cls in (module.RsaPublic, module.RsaPrivate):
             assert not hasattr(cls, "from_pem"), cls
 
-    @needs_rng
+    @needs_rng  # ty: ignore[possibly-unresolved-reference]
     def test_rsa_private_without_pkcs8_offset(monkeypatch, vectors):
         """RsaPrivate must not need wc_GetPkcs8TraditionalOffset without PKCS#8."""
         class LibWithoutPkcs8:
@@ -1597,7 +1598,7 @@ if _lib.RSA_ENABLED:
             with pytest.raises(NotImplementedError, match="RSA DER key import is not supported"):
                 cls(vectors[cls].key)
 
-    @needs_rng
+    @needs_rng  # ty: ignore[possibly-unresolved-reference]
     def test_rsa_sign_rejected_when_not_compiled_in(lib_patch, vectors):
         """sign() needs RSA signing in the linked wolfSSL."""
         rsa = RsaPrivate(vectors[RsaPrivate].key)
@@ -1605,7 +1606,7 @@ if _lib.RSA_ENABLED:
         with pytest.raises(NotImplementedError, match="RSA signing is not supported"):
             rsa.sign(b"Everyone gets Friday off.")
 
-    @needs_rng
+    @needs_rng  # ty: ignore[possibly-unresolved-reference]
     @pytest.mark.skipif(not _lib.RSA_SIGN_ENABLED, reason="RSA signing not enabled")
     def test_rsa_verify_rejected_when_not_compiled_in(lib_patch, vectors):
         """verify() needs wc_RsaSSL_Verify in the linked wolfSSL."""
@@ -1696,7 +1697,7 @@ if _lib.ED25519_ENABLED:
         with pytest.raises(NotImplementedError, match="Ed25519 key import is not supported"):
             Ed25519Private(vectors[Ed25519Private].key, vectors[Ed25519Public].key)
 
-    @needs_ed25519_import
+    @needs_ed25519_import  # ty: ignore[possibly-unresolved-reference]
     def test_ed25519_private_only_key_needs_make_key(lib_patch, vectors):
         """Deriving the public key needs wc_ed25519_make_public."""
         lib_patch.setattr("ED25519_MAKE_KEY_ENABLED", 0)

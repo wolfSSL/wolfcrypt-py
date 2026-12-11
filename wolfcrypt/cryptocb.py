@@ -162,7 +162,7 @@ if _lib.CRYPTO_CB_ENABLED:
                     if info.hash.type not in DIGEST_SIZE or not self._handles_hash():
                         return _lib.CRYPTOCB_UNAVAILABLE
                     log.debug("hash_type = %s", HASH_TYPE_NAME[info.hash.type])
-                    key = _address(info.hash.u.ctx)
+                    key = _address(info.hash.u.ctx)  # ty: ignore[missing-attribute]
                     if self._closed and key not in self._hash_contexts:
                         return _lib.CRYPTOCB_UNAVAILABLE
                     context = self._hash_contexts.setdefault(key, {})

@@ -33,7 +33,7 @@ from typing_extensions import override
 
 from wolfcrypt._ffi import lib as _lib
 from wolfcrypt.exceptions import WolfCryptApiError, WolfCryptError
-from wolfcrypt.hashes import _Sha
+from wolfcrypt.hashes import _Hash, _Sha
 from wolfcrypt.random import Random
 
 if TYPE_CHECKING:
@@ -133,7 +133,7 @@ class SoftwareHashCryptoCallback(CryptoCallback):
         return PY_HASH[hash_type](context.get("data", b"")).digest()
 
 
-def fake_digest(sha: _Sha, length: int) -> bytes:
+def fake_digest(sha: _Hash, length: int) -> bytes:
     assert sha.digest_size is not None
     return struct.pack(f"I{sha.digest_size - 4}x", length)
 
@@ -290,7 +290,7 @@ if _lib.SHA256_ENABLED:
             sha = Sha256(b"abc", device_id=16)
             assert sha.digest() == hashlib.sha256(b"abc").digest()
 
-    @pytest.mark.skipif(HASH_CB_ENABLED, reason="Copy and free crypto callbacks are available")
+    @pytest.mark.skipif(bool(HASH_CB_ENABLED), reason="Copy and free crypto callbacks are available")
     def test_hash_without_copy_free_falls_back():
         with HashCryptoCallback(23):
             sha = Sha256(b"abc", device_id=23)

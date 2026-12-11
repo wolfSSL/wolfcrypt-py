@@ -154,6 +154,13 @@ def hash_new(cls, data=None):
     return cls("wolfCrypt is the best crypto around", data)
 
 
+@pytest.mark.skipif(not _lib.HMAC_ENABLED, reason="HMAC not enabled")
+def test_hmac_base_class_needs_type():
+    from wolfcrypt.hashes import _Hmac
+    with pytest.raises(TypeError, match="without _type"):
+        _Hmac("wolfCrypt is the best crypto around")
+
+
 def test_hash(hash_cls, vectors):
     digest = vectors[hash_cls].digest
 
@@ -234,7 +241,7 @@ if _lib.SHA3_ENABLED:
         """A SHA-3 size missing from the linked wolfSSL raises NotImplementedError."""
         lib_patch.setattr(SHA3_FLAGS[size], 0)
         with pytest.raises(NotImplementedError, match="SHA3"):
-            Sha3("wolfcrypt", size)   # ty: ignore[possibly-unresolved-reference]
+            Sha3("wolfcrypt", size)
         for other, flag in SHA3_FLAGS.items():
             if other != size and getattr(_lib, flag):
-                assert len(Sha3("wolfcrypt", other).digest()) == other   # ty: ignore[possibly-unresolved-reference]
+                assert len(Sha3("wolfcrypt", other).digest()) == other

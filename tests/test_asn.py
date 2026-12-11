@@ -91,7 +91,7 @@ def signature_vectors():
         priv_key = None
         # Signing creates a Random.
         if _lib.RSA_SIGN_ENABLED and _lib.RNG_ENABLED:
-            priv_key = RsaPrivate.from_pem(priv_key_pem)   # ty: ignore[possibly-missing-attribute]
+            priv_key = RsaPrivate.from_pem(priv_key_pem)
         vectors.append(TestVector(
             data="wolfcrypt is the best crypto around",
             signature=h2b("1d65f21df8fdc9f3c2351792840423481c6b0f2332105abd9248"
@@ -105,7 +105,7 @@ def signature_vectors():
                           "51a4edaf9f1199f93e448482f27c43a53e0bc65b04e9848128e3"
                           "60314e864190e6bb9812bfbf4b40994f2c1d4ca7aad9"),
             hash_cls=Sha256,
-            pub_key=RsaPublic.from_pem(pub_key_pem),   # ty: ignore[possibly-missing-attribute]
+            pub_key=RsaPublic.from_pem(pub_key_pem),
             priv_key=priv_key
         ))
 
@@ -143,6 +143,7 @@ def test_pem_der_helpers_defined_only_when_enabled(lib_patch):
         with lib_patch.context() as m:
             m.setattr(disabled, 0)
             spec = importlib.util.find_spec("wolfcrypt.asn")
+            assert spec is not None and spec.loader is not None
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
         assert not hasattr(module, disabled_name), disabled
