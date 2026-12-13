@@ -522,14 +522,12 @@ if _lib.HMAC_ENABLED:
             ret = _lib.wc_HmacInit(self._native_object, _ffi.NULL, device_id)
             if ret < 0:
                 raise WolfCryptApiError("wc_HmacInit error", ret)
-            # If the key isn't set, don't call wc_HmacSetKey. This can happen,
-            # for example, when the HMAC object is being copied. See the copy
-            # function of _Hash.
-            ret = 0
-            if len(key) > 0:
-                ret = _lib.wc_HmacSetKey(self._native_object, hmac, key, len(key))
-                if ret < 0:
-                    raise WolfCryptApiError("wc_HmacSetKey error", ret)
+            # An empty key is a valid HMAC key, so always set the key. Without
+            # it the object stays unkeyed and update() and digest() fail with
+            # BAD_FUNC_ARG.
+            ret = _lib.wc_HmacSetKey(self._native_object, hmac, key, len(key))
+            if ret < 0:
+                raise WolfCryptApiError("wc_HmacSetKey error", ret)
             return ret
 
         @override

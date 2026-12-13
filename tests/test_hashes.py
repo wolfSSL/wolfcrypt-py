@@ -22,6 +22,7 @@
 # ty: ignore[possibly-missing-import]
 
 from collections import namedtuple
+import hmac as py_hmac
 import pytest
 from wolfcrypt._ffi import lib as _lib
 from wolfcrypt.utils import t2b
@@ -159,6 +160,21 @@ def test_hmac_base_class_needs_type():
     from wolfcrypt.hashes import _Hmac
     with pytest.raises(TypeError, match="without _type"):
         _Hmac("wolfCrypt is the best crypto around")
+
+
+@pytest.mark.skipif(bool(_lib.FIPS_ENABLED), reason="FIPS rejects HMAC keys shorter than HMAC_FIPS_MIN_KEY")
+@pytest.mark.parametrize("data", [b"", b"wolfcrypt"])
+@pytest.mark.parametrize("hmac_cls", hmac_params)
+def test_hmac_empty_key(hmac_cls, data):
+    digest_names = {"HmacSha": "sha1", "HmacSha256": "sha256", "HmacSha384": "sha384", "HmacSha512": "sha512"}
+    expected = py_hmac.new(b"", data, digest_names[hmac_cls.__name__]).digest()
+
+    assert hmac_cls(b"", data).digest() == expected
+    assert hmac_cls("", data).digest() == expected
+
+    mac = hmac_cls(b"")
+    mac.update(data)
+    assert mac.digest() == expected
 
 
 def test_hash(hash_cls, vectors):
