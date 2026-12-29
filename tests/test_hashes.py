@@ -161,6 +161,46 @@ def test_hmac_base_class_needs_type():
         _Hmac("wolfCrypt is the best crypto around")
 
 
+# HMAC with a zero-length key: digests of no data and of "wolfcrypt".
+EMPTY_KEY_DIGESTS = {
+    "HmacSha": (
+        b"fbdb1d1b18aa6c08324b7d64b71fb76370690e1d",
+        b"4fb26cc2c5299c34d24bd2f6523514122b15bef4",
+    ),
+    "HmacSha256": (
+        b"b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad",
+        b"acaa85affc0d066cf5f2f001da9ca3106f86146115de604cdcec8932eb606e9d",
+    ),
+    "HmacSha384": (
+        (b"6c1f2ee938fad2e24bd91298474382ca218c75db3d83e114b3d4367776d14d35"
+         b"51289e75e8209cd4b792302840234adc"),
+        (b"3eb7a32f68ebb79d018c2b6fa2f860a405c2e3fa950e58d1944a1dd93832ad93"
+         b"87ba6632300eb20ad4fc1984b24ed25a"),
+    ),
+    "HmacSha512": (
+        (b"b936cee86c9f87aa5d3c6f2e84cb5a4239a5fe50480a6ec66b70ab5b1f4ac673"
+         b"0c6c515421b327ec1d69402e53dfb49ad7381eb067b338fd7b0cb22247225d47"),
+        (b"f28d36065d5237b5f6bd07841905666243c84abb9a082b18cf48ded551940436"
+         b"a1303f1d470c9314fd0a279a8a0dfd1160c547a25427909ff848781469026ca1"),
+    ),
+}
+
+
+@pytest.mark.skipif(bool(_lib.FIPS_ENABLED), reason="FIPS requires a minimum HMAC key length")
+@pytest.mark.parametrize("hmac_cls", hmac_params)
+def test_hmac_zero_length_key(hmac_cls):
+    no_data, wolfcrypt = EMPTY_KEY_DIGESTS[hmac_cls.__name__]
+
+    assert hmac_cls("", "wolfcrypt").hexdigest() == wolfcrypt
+
+    mac = hmac_cls.new(b"")
+    assert mac.hexdigest() == no_data
+    mac.update("wolf")
+    mac.update("crypt")
+    assert mac.hexdigest() == wolfcrypt
+    assert mac.hexdigest() == wolfcrypt
+
+
 def test_hash(hash_cls, vectors):
     digest = vectors[hash_cls].digest
 
