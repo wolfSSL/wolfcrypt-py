@@ -367,6 +367,18 @@ if _lib.HMAC_ENABLED and _lib.SHA256_ENABLED:
             gc.collect()
             assert not cb._hash_contexts
 
+    @needs_hash_cb
+    @needs_hmac_copy
+    @pytest.mark.skipif(bool(_lib.FIPS_ENABLED), reason="FIPS requires a minimum HMAC key length")
+    def test_hmac_hash_callback_zero_length_key():
+        with SoftwareHashCryptoCallback(28) as cb:
+            mac = HmacSha256(b"", b"data", device_id=28)
+            assert cb._hash_contexts
+            assert mac.digest() == py_hmac.new(b"", b"data", hashlib.sha256).digest()
+            del mac
+            gc.collect()
+            assert not cb._hash_contexts
+
     @pytest.mark.skipif(not HASH_CB_ENABLED or bool(_lib.HMAC_COPY_ENABLED), reason="HMAC device_id is allowed")
     def test_hmac_device_id_needs_hmac_copy():
         with pytest.raises(WolfCryptError):
